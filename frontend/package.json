@@ -1,0 +1,4 @@
+{
+    "name": "kantinku-frontend",
+    "dependencies": { "express": "^4.18.2" }
+}

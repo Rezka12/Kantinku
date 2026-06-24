@@ -1,0 +1,92 @@
+
+services:
+  kantinku-gateway:
+    container_name: kantinku-gateway
+    build: ./api-gateway
+    ports:
+      - "8100:8080" 
+    environment:
+      - PORT=8080
+      - USER_SERVICE_URL=http://kantinku-user:3001
+      - MENU_SERVICE_URL=http://kantinku-menu:3002
+      - ORDER_SERVICE_URL=http://kantinku-order:4000
+    depends_on:
+      - kantinku-user
+      - kantinku-menu
+      - kantinku-order
+    networks:
+      - kantinku-network
+
+  kantinku-user:
+    container_name: kantinku-user
+    build: ./user-service
+    ports:
+      - "3101:3001"
+    environment:
+      - PORT=3001
+    volumes:
+      - ./keys:/app/keys 
+    networks:
+      - kantinku-network
+
+  kantinku-menu:
+    container_name: kantinku-menu
+    build: ./menu-service
+    ports:
+      - "3102:3002"
+    environment:
+      - PORT=3002
+    networks:
+      - kantinku-network
+
+  kantinku-order:
+    container_name: kantinku-order
+    build: ./order-service
+    ports:
+      - "4100:4000"
+    environment:
+      - PORT=4000
+    networks:
+      - kantinku-network
+
+  kantinku-review:
+    container_name: kantinku-review
+    image: node:18-alpine 
+    command: tail -f /dev/null 
+    ports:
+      - "3103:3003"
+    networks:
+      - kantinku-network
+
+  kantinku-payment:
+    container_name: kantinku-payment
+    image: node:18-alpine
+    command: tail -f /dev/null
+    ports:
+      - "5102:5002"
+    networks:
+      - kantinku-network
+
+  kantinku-notification:
+    container_name: kantinku-notification
+    image: node:18-alpine
+    command: tail -f /dev/null
+    ports:
+      - "5101:5001"
+    networks:
+      - kantinku-network
+
+  kantinku-frontend:
+    container_name: kantinku-frontend
+    build: ./frontend
+    ports:
+      - "3100:3000"
+    environment:
+      - PORT=3000
+      - API_URL=http://localhost:8100
+    networks:
+      - kantinku-network
+
+networks:
+  kantinku-network:
+    driver: bridge

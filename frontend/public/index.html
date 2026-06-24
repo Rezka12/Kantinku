@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KantinKu</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        /* BASE UI STYLE (TIDAK BERUBAH) */
+        :root { --bg: #F5F7FA; --sidebar: #ffffff; --primary: #FF6B35; --dark: #1A1A2E; --success: #00B894; --warning: #FDCB6E; --radius: 12px; }
+        * { margin:0; padding:0; box-sizing:border-box; font-family:'Poppins', sans-serif; }
+        body { background: var(--bg); color: var(--dark); display: flex; height: 100vh; overflow: hidden; }
+        .sidebar { width: 260px; background: var(--sidebar); padding: 25px; display: flex; flex-direction: column; border-right: 1px solid #eee; }
+        .brand { font-size: 1.5rem; font-weight: 800; color: var(--primary); margin-bottom: 40px; display: flex; align-items: center; gap: 10px; }
+        .nav-item { padding: 12px 15px; margin-bottom: 8px; border-radius: 10px; color: #666; cursor: pointer; transition: 0.3s; display: flex; align-items: center; gap: 12px; font-weight: 500; }
+        .nav-item:hover, .nav-item.active { background: #FFF0E6; color: var(--primary); }
+        .main { flex: 1; padding: 30px; overflow-y: auto; position: relative; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .btn { padding: 10px 20px; border-radius: 8px; border: none; font-weight: 600; cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; gap: 8px; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-success { background: var(--success); color: white; }
+        .btn-danger { background: #ef4444; color: white; }
+        .btn-outline { border: 1px solid #ddd; background: white; color: #666; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+        .card { background: white; border-radius: var(--radius); padding: 20px; box-shadow: 0 5px 15px rgba(0,0,0,0.03); border: 1px solid #f0f0f0; transition: 0.3s; }
+        .card:hover { transform: translateY(-5px); box-shadow: 0 8px 20px rgba(0,0,0,0.06); }
+        .food-img { width: 100%; height: 160px; object-fit: cover; border-radius: 8px; margin-bottom: 15px; }
+        .badge { padding: 5px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; }
+        .bg-pending { background: #FFEAA7; color: #d35400; }
+        .bg-cooking { background: #81ECEC; color: #008080; }
+        .bg-ready { background: #fdcb6e; color: #d35400; }
+        .bg-completed { background: #00B894; color: white; }
+        #toast-area { position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; }
+        .toast { padding: 16px 24px; background: #1A1A2E; border-left: 4px solid var(--primary); color: white; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); animation: slideIn 0.3s; display: flex; align-items: center; gap: 12px; min-width: 300px; }
+        .toast.success { border-color: #00B894; } .toast.error { border-color: #ef4444; } .toast i { font-size: 1.2rem; }
+        @keyframes slideIn { from{transform:translateX(100%)} to{transform:translateX(0)} }
+        .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; justify-content: center; align-items: center; z-index: 1000; }
+        .modal-box { background: white; padding: 30px; border-radius: var(--radius); width: 450px; animation: popUp 0.3s; position: relative; text-align: center; }
+        .modal-box.left-align { text-align: left; }
+        @keyframes popUp { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        input, select, textarea { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; margin-bottom: 15px; outline: none; }
+        .hidden { display: none !important; }
+        .loader { border: 4px solid #f3f3f3; border-top: 4px solid var(--primary); border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin: 20px auto; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .cart-float { position: fixed; bottom: 30px; right: 30px; background: var(--primary); color: white; padding: 15px 25px; border-radius: 50px; box-shadow: 0 5px 20px rgba(255, 107, 53, 0.4); cursor: pointer; display: flex; align-items: center; gap: 10px; font-weight: bold; z-index: 1500; transition: 0.3s; }
+        .cart-float:hover { transform: scale(1.05); }
+        .notif-item { display: flex; gap: 15px; align-items: center; padding: 15px; border-bottom: 1px solid #f0f0f0; }
+        .notif-icon { width: 40px; height: 40px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 1.2rem; flex-shrink: 0; }
+        .icon-info { background: #E3F2FD; color: #2196F3; }
+        .icon-success { background: #E8F5E9; color: #4CAF50; }
+        .tenant-info { font-size: 0.8rem; color: #666; margin-top: 5px; display: flex; gap: 10px; justify-content: center; }
+        .tenant-info i { color: var(--primary); }
+    </style>
+</head>
+<body>
+
+    <div id="toast-area"></div>
+
+    <nav class="sidebar">
+        <div class="brand"><i class="fas fa-hamburger"></i> KantinKu</div>
+        <div id="nav-guest">
+            <div class="nav-item active" onclick="showPage('home')"><i class="fas fa-store"></i> Daftar Tenant</div>
+            <div class="nav-item" onclick="openAuthModal('login')"><i class="fas fa-sign-in-alt"></i> Login / Daftar</div>
+        </div>
+        <div id="nav-user" class="hidden">
+            <div class="nav-item active" onclick="showPage('home')"><i class="fas fa-utensils"></i> Pesan Makan</div>
+            <div class="nav-item" onclick="showPage('my-orders')"><i class="fas fa-receipt"></i> Status Pesanan</div>
+            <div class="nav-item" onclick="showPage('notifications')"><i class="fas fa-bell"></i> Notifikasi</div>
+        </div>
+        <div id="nav-tenant" class="hidden">
+            <div class="nav-item active" onclick="showPage('dashboard')"><i class="fas fa-chart-line"></i> Ringkasan</div>
+            <div class="nav-item" onclick="showPage('manage-menu')"><i class="fas fa-book-open"></i> Kelola Menu</div>
+            <div class="nav-item" onclick="showPage('manage-orders')"><i class="fas fa-list-alt"></i> Pesanan Masuk</div>
+            <div class="nav-item" onclick="showPage('manage-profile')"><i class="fas fa-user-edit"></i> Kelola Profil</div>
+            <div class="nav-item" onclick="showPage('notifications')"><i class="fas fa-bell"></i> Notifikasi</div>
+        </div>
+        <div id="auth-info" style="margin-top: auto; padding-top: 20px; border-top: 1px solid #eee;" class="hidden">
+            <div style="font-weight: 600;" id="user-name">User</div>
+            <div style="font-size: 0.8rem; color: #888;" id="user-role">Role</div>
+            <button class="btn btn-outline" style="width: 100%; margin-top: 10px; justify-content: center;" onclick="logout()">Logout</button>
+        </div>
+    </nav>
+
+    <main class="main">
+        <header class="header">
+            <h2 id="page-title">Daftar Tenant</h2>
+            <div id="header-actions"></div>
+        </header>
+        <div id="content"></div>
+    </main>
+
+    <div id="cart-btn" class="cart-float hidden" onclick="showPage('cart')">
+        <i class="fas fa-shopping-basket"></i> <span id="cart-count">0</span> Item | Rp <span id="cart-total">0</span>
+    </div>
+
+    <div id="auth-modal" class="modal hidden">
+        <div class="modal-box left-align">
+            <h3 id="auth-title">Masuk</h3>
+            <input id="auth-user" placeholder="Username">
+            <input id="auth-pass" type="password" placeholder="Password">
+            <div id="role-container" class="hidden">
+                <label style="font-size: 0.8rem;">Daftar Sebagai:</label>
+                <select id="auth-role">
+                    <option value="USER">Pembeli</option>
+                    <option value="TENANT">Penjual</option>
+                </select>
+            </div>
+            <button id="auth-submit-btn" class="btn btn-primary" style="width: 100%; margin-top:10px;" onclick="submitAuth()">Masuk</button>
+            <p id="auth-switch-text" style="margin-top: 10px; font-size: 0.8rem; text-align: center; cursor: pointer; color: var(--primary);" onclick="toggleAuthMode()">Belum punya akun? Daftar</p>
+            <button class="btn btn-outline" style="width: 100%; margin-top: 10px;" onclick="closeModal('auth-modal')">Batal</button>
+        </div>
+    </div>
+
+    <div id="payment-modal" class="modal hidden">
+        <div class="modal-box">
+            <h3>Konfirmasi Pembayaran</h3>
+            <div id="payment-items" style="text-align: left; max-height: 200px; overflow-y: auto; margin: 15px 0; border: 1px solid #eee; padding: 10px; border-radius: 8px;"></div>
+            <h3 id="payment-total" style="color: var(--primary); margin-bottom: 20px;">Total: Rp 0</h3>
+            <div id="payment-loading" class="hidden"><div class="loader"></div><p>Memproses Pembayaran...</p></div>
+            <div id="payment-actions">
+                <button class="btn btn-primary" style="width: 100%; margin-bottom: 10px;" onclick="processPayment()">Bayar Sekarang</button>
+                <button class="btn btn-outline" style="width: 100%;" onclick="closeModal('payment-modal')">Batal</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="menu-modal" class="modal hidden">
+        <div class="modal-box left-align">
+            <h3 id="menu-modal-title">Tambah Menu</h3>
+            <form onsubmit="submitMenu(event)">
+                <input type="hidden" id="m-id"> <input id="m-name" placeholder="Nama Makanan" required>
+                <div style="display: flex; gap: 10px;">
+                    <input id="m-price" type="number" placeholder="Harga" required>
+                    <input id="m-stock" type="number" placeholder="Stok" required>
+                </div>
+                <label style="font-size: 0.8rem;">Foto:</label>
+                <input id="m-file" type="file" accept="image/*">
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Simpan</button>
+                <button type="button" class="btn btn-outline" style="width: 100%; margin-top: 10px;" onclick="closeModal('menu-modal')">Batal</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="profile-modal" class="modal hidden">
+        <div class="modal-box left-align">
+            <h3>Update Profil Tenant</h3>
+            <form onsubmit="submitProfile(event)">
+                <label style="font-size: 0.8rem;">Lokasi / No. Counter:</label>
+                <input id="p-loc" placeholder="Contoh: Lt 1, No 12" required>
+                <label style="font-size: 0.8rem;">Nomor Telepon:</label>
+                <input id="p-phone" placeholder="Contoh: 08123xxx" required>
+                <label style="font-size: 0.8rem;">Foto Tenant (Cover):</label>
+                <input id="p-file" type="file" accept="image/*">
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Update Profil</button>
+                <button type="button" class="btn btn-outline" style="width: 100%; margin-top: 10px;" onclick="closeModal('profile-modal')">Batal</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8100';
+        let user = JSON.parse(localStorage.getItem('kantinku_user'));
+        let cart = JSON.parse(localStorage.getItem('kantinku_cart')) || [];
+        let isLoginMode = true; 
+        let myChartInstance = null;
+        let pollInterval = null; 
+        let pendingOrder = null;
+
+        window.onload = () => {
+            updateNav();
+            updateCartUI();
+            if (user) {
+                if (user.role === 'TENANT') showPage('dashboard');
+                else showPage('home');
+            } else {
+                showPage('home');
+            }
+        };
+
+        function toast(msg, type='success') {
+            const t = document.createElement('div'); t.className = `toast ${type}`;
+            t.innerHTML = `<i class="fas ${type==='success'?'fa-check-circle':(type==='error'?'fa-exclamation-circle':'fa-info-circle')}"></i> ${msg}`;
+            document.getElementById('toast-area').appendChild(t);
+            setTimeout(() => t.remove(), 4000);
+        }
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+        function updateNav() {
+            document.getElementById('nav-guest').classList.add('hidden');
+            document.getElementById('nav-user').classList.add('hidden');
+            document.getElementById('nav-tenant').classList.add('hidden');
+            document.getElementById('auth-info').classList.add('hidden');
+
+            if (!user) {
+                document.getElementById('nav-guest').classList.remove('hidden');
+            } else {
+                document.getElementById('auth-info').classList.remove('hidden');
+                document.getElementById('user-name').innerText = user.username;
+                document.getElementById('user-role').innerText = user.role;
+                if (user.role === 'TENANT') document.getElementById('nav-tenant').classList.remove('hidden');
+                else document.getElementById('nav-user').classList.remove('hidden');
+            }
+        }
+
+function showPage(page, param=null) {
+            // STEP PENTING: Matikan interval lama jika pindah halaman
+            if (pollInterval) {
+                clearInterval(pollInterval);
+                pollInterval = null;
+            }
+
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            // Jangan hapus konten dulu jika hanya update data, tapi untuk navigasi kita reset
+            document.getElementById('content').innerHTML = '<div style="text-align:center; padding:50px;">Loading...</div>';
+            document.getElementById('header-actions').innerHTML = ''; 
+            
+            // Highlight Menu yang Aktif
+            const activeMenu = document.querySelector(`.nav-item[onclick*="'${page}'"]`);
+            if(activeMenu) activeMenu.classList.add('active');
+
+            if (page === 'home') loadTenantList();
+            else if (page === 'tenant-menu') loadTenantMenu(param);
+            else if (page === 'cart') loadCartPage();
+            else if (page === 'dashboard') loadTenantDashboard();
+            else if (page === 'manage-menu') loadManageMenu(); 
+            else if (page === 'manage-orders') loadTenantOrders();
+            else if (page === 'my-orders') loadMyOrders();
+            else if (page === 'notifications') loadNotifications();
+            else if (page === 'manage-profile') loadProfileForm();
+        }
+
+        // --- 1. PROFIL TENANT ---
+        async function loadProfileForm() {
+            document.getElementById('page-title').innerText = "Kelola Profil";
+            const res = await fetch(`${API_URL}/auth/profile/${user.username}`);
+            const data = await res.json();
+            document.getElementById('content').innerHTML = `
+                <div class="card" style="text-align:center; max-width:500px; margin:0 auto;">
+                    <img src="${data.image || 'https://placehold.co/400x200'}" style="width:100%; height:200px; object-fit:cover; border-radius:8px; margin-bottom:20px;">
+                    <h3>${data.username}</h3>
+                    <p style="color:#666; margin-bottom:20px;"><i class="fas fa-map-marker-alt"></i> ${data.location || '-'} | <i class="fas fa-phone"></i> ${data.phone || '-'}</p>
+                    <button class="btn btn-primary" onclick="openProfileModal('${data.location}','${data.phone}')">Edit Profil</button>
+                </div>`;
+        }
+
+        function openProfileModal(loc, phone) {
+            document.getElementById('p-loc').value = loc && loc !== 'undefined' ? loc : '';
+            document.getElementById('p-phone').value = phone && phone !== 'undefined' ? phone : '';
+            document.getElementById('profile-modal').classList.remove('hidden');
+        }
+
+        async function submitProfile(e) {
+            e.preventDefault();
+            const formData = new FormData();
+            formData.append('username', user.username);
+            formData.append('location', document.getElementById('p-loc').value);
+            formData.append('phone', document.getElementById('p-phone').value);
+            if (document.getElementById('p-file').files[0]) formData.append('image', document.getElementById('p-file').files[0]);
+            await fetch(`${API_URL}/auth/profile`, { method: 'POST', body: formData });
+            toast('Profil berhasil diupdate', 'success');
+            closeModal('profile-modal');
+            loadProfileForm();
+        }
+
+        // --- 2. PUBLIC HOME ---
+        async function loadTenantList() {
+            document.getElementById('page-title').innerText = "Daftar Tenant";
+            try {
+                const res = await fetch(`${API_URL}/auth/tenants`);
+                const tenants = await res.json();
+                let html = `<div class="grid">`;
+                tenants.forEach(t => {
+                    html += `
+                    <div class="card" onclick="showPage('tenant-menu', '${t.username}')" style="cursor:pointer;">
+                        <img src="${t.image}" class="food-img">
+                        <h3 style="text-align:center; margin-bottom:5px;">${t.username}</h3>
+                        <div class="tenant-info"><span><i class="fas fa-map-marker-alt"></i> ${t.location||'-'}</span></div>
+                    </div>`;
+                });
+                html += `</div>`;
+                document.getElementById('content').innerHTML = html;
+            } catch(e) { document.getElementById('content').innerHTML = "Gagal memuat tenant."; }
+        }
+
+        async function loadTenantMenu(tenantName) {
+            document.getElementById('page-title').innerText = `Menu: ${tenantName}`;
+            document.getElementById('header-actions').innerHTML = `<button class="btn btn-outline" onclick="showPage('home')">Kembali</button>`;
+            const res = await fetch(`${API_URL}/menu`);
+            const allItems = await res.json();
+            const items = allItems.filter(i => (i.tenant || "Umum") === tenantName);
+            let html = `<div class="grid">`;
+            items.forEach(item => {
+                html += `
+                <div class="card">
+                    <img src="${item.image}" class="food-img">
+                    <div style="padding:15px;">
+                        <h4>${item.name}</h4>
+                        <div style="font-size:0.8rem; color:#666;">Stok: ${item.stock}</div>
+                        <div style="color:var(--primary); font-weight:bold;">Rp ${item.price.toLocaleString()}</div>
+                        <button class="btn ${item.stock>0?'btn-primary':'btn-outline'}" style="width:100%; margin-top:10px;" 
+                            ${item.stock<=0?'disabled':''} onclick="addToCart('${item.id}', '${item.name}', ${item.price}, '${item.tenant}', '${item.image}', ${item.stock})">
+                            ${item.stock>0 ? '+ Keranjang' : 'Habis'}
+                        </button>
+                    </div>
+                </div>`;
+            });
+            html += `</div>`;
+            document.getElementById('content').innerHTML = html;
+        }
+
+        function addToCart(id, name, price, tenant, image, stock) {
+            if(!user) return openAuthModal('login');
+            const exist = cart.find(c => c.id === id);
+            if(exist) {
+                if(exist.qty < stock) exist.qty++; else return toast("Stok tidak cukup", 'error');
+            } else {
+                cart.push({ id, name, price, tenant, qty: 1, image, stock });
+            }
+            saveCart(); toast(`${name} masuk keranjang`, 'success');
+        }
+        function saveCart() { localStorage.setItem('kantinku_cart', JSON.stringify(cart)); updateCartUI(); }
+        function updateCartUI() {
+            const btn = document.getElementById('cart-btn');
+            if(cart.length > 0 && (!user || user.role === 'USER')) {
+                btn.classList.remove('hidden');
+                document.getElementById('cart-count').innerText = cart.reduce((a, b) => a + b.qty, 0);
+                document.getElementById('cart-total').innerText = cart.reduce((a, b) => a + (b.price * b.qty), 0).toLocaleString();
+            } else btn.classList.add('hidden');
+        }
+        function loadCartPage() {
+            document.getElementById('page-title').innerText = "Keranjang Belanja";
+            if(cart.length === 0) { document.getElementById('content').innerHTML = `<p style="text-align:center; margin-top:50px;">Keranjang Kosong</p>`; return; }
+            let total = 0;
+            let html = `<div class="card"><table style="width:100%; text-align:left;">`;
+            cart.forEach((item, index) => {
+                total += item.price * item.qty;
+                html += `<tr style="border-bottom:1px solid #eee;"><td style="padding:10px;">${item.name}</td><td>x${item.qty}</td><td>Rp ${(item.price*item.qty).toLocaleString()}</td><td><button class="btn btn-outline" style="color:red;" onclick="removeCartItem(${index})"><i class="fas fa-trash"></i></button></td></tr>`;
+            });
+            html += `</table><div style="text-align:right; margin-top:20px;"><h3>Total: Rp ${total.toLocaleString()}</h3><button class="btn btn-primary" onclick="openPaymentModal()">Checkout</button></div></div>`;
+            document.getElementById('content').innerHTML = html;
+        }
+        function removeCartItem(i) { cart.splice(i, 1); saveCart(); loadCartPage(); }
+
+        // --- 3. PAYMENT & ORDER (With Stock Reduction) ---
+        function openPaymentModal() {
+            document.getElementById('payment-modal').classList.remove('hidden');
+            document.getElementById('payment-actions').classList.remove('hidden');
+            document.getElementById('payment-loading').classList.add('hidden');
+            let total = cart.reduce((a, b) => a + (b.price * b.qty), 0);
+            document.getElementById('payment-items').innerHTML = cart.map(c => `<div>${c.name} x${c.qty}</div>`).join('');
+            document.getElementById('payment-total').innerText = `Total: Rp ${total.toLocaleString()}`;
+        }
+
+        function processPayment() {
+            document.getElementById('payment-actions').classList.add('hidden');
+            document.getElementById('payment-loading').classList.remove('hidden');
+            setTimeout(async () => {
+                const ordersByTenant = {};
+                
+                // Kurangi Stok Dulu
+                for (const item of cart) {
+                    await fetch(`${API_URL}/menu/reduce-stock`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ menuId: item.id, qty: item.qty })
+                    });
+                    
+                    if (!ordersByTenant[item.tenant]) ordersByTenant[item.tenant] = [];
+                    ordersByTenant[item.tenant].push({ menuId: item.id.toString(), name: item.name, qty: item.qty, price: item.price });
+                }
+
+                // Buat Order
+                for (const tenant in ordersByTenant) {
+                    const items = ordersByTenant[tenant];
+                    const itemsString = JSON.stringify(items).replace(/"([^"]+)":/g, '$1:');
+                    const query = `mutation { createOrder(tenant: "${tenant}", customerName: "${user.username}", items: ${itemsString}) { id queueNumber } }`;
+                    await fetch(`${API_URL}/graphql`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query }) });
+                }
+                
+                cart = []; saveCart(); closeModal('payment-modal'); toast("Pembayaran Berhasil!", 'success'); showPage('my-orders');
+            }, 2000);
+        }
+
+        // --- 4. DASHBOARDS & STATUS ---
+        async function loadMyOrders() {
+            document.getElementById('page-title').innerText = "Status Pesanan Saya";
+            const query = `query { myOrders(customerName: "${user.username}") { id tenant status estimatedTime queueNumber items { name qty } totalPrice } }`;
+            const res = await fetch(`${API_URL}/graphql`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query }) });
+            const { data } = await res.json();
+            let html = `<div class="grid">`;
+            if(!data.myOrders || data.myOrders.length === 0) html += `<p>Belum pesan apa-apa.</p>`;
+            else data.myOrders.forEach(o => {
+                const itemList = o.items ? o.items.map(i => `<li>${i.name} (x${i.qty})</li>`).join('') : '-';
+                html += `
+                <div class="card" style="text-align:center;">
+                    <h1>${o.queueNumber}</h1>
+                    <div style="color:#888;">Antrian</div>
+                    <h3>${o.tenant}</h3>
+                    <ul style="text-align:left; font-size:0.9rem; color:#555; margin:10px 0; padding-left:20px;">${itemList}</ul>
+                    <div style="font-weight:bold; margin-bottom:10px;">Total: Rp ${o.totalPrice.toLocaleString()}</div>
+                    <div class="badge bg-${o.status.toLowerCase()}">${o.status}</div>
+                    <p style="margin-top:5px; font-size:0.8rem;">${o.estimatedTime}</p>
+                    ${o.status === 'READY' ? `<button class="btn btn-success" style="width:100%; margin-top:10px;" onclick="updateStatus('${o.id}', 'COMPLETED')">Pesanan Diterima</button>`:''}
+                </div>`;
+            });
+            html += `</div>`;
+            document.getElementById('content').innerHTML = html;
+            pollInterval = setInterval(loadMyOrders, 5000);
+        }
+
+        async function loadTenantOrders() {
+            document.getElementById('page-title').innerText = "Pesanan Masuk";
+            const query = `query { orders(tenant: "${user.username}") { id customerName status estimatedTime items { name qty } totalPrice } }`;
+            const res = await fetch(`${API_URL}/graphql`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query }) });
+            const { data } = await res.json();
+            let html = `<div class="grid">`;
+            if(!data.orders || data.orders.length === 0) html += `<p>Belum ada pesanan.</p>`;
+            else data.orders.filter(o => o.status !== 'COMPLETED').forEach(o => {
+                const itemList = o.items ? o.items.map(i => `<li>${i.name} (x${i.qty})</li>`).join('') : '-';
+                let badgeClass = o.status === 'PENDING' ? 'bg-pending' : (o.status === 'COOKING' ? 'bg-cooking' : 'bg-ready');
+                html += `
+                <div class="card">
+                    <div style="display:flex; justify-content:space-between;"><b>${o.customerName}</b><span class="badge ${badgeClass}">${o.status}</span></div>
+                    <ul style="margin:10px 0; padding-left:20px; font-size:0.9rem;">${itemList}</ul>
+                    <div style="font-weight:bold;">Total: Rp ${o.totalPrice.toLocaleString()}</div>
+                    <div style="margin-top:10px; display:flex; gap:5px;">
+                        ${o.status === 'PENDING' ? `<button class="btn btn-outline" style="flex:1; padding:5px;" onclick="updateStatus('${o.id}', 'COOKING')">Masak</button>` : ''}
+                        ${o.status === 'COOKING' ? `<button class="btn btn-primary" style="flex:1; padding:5px;" onclick="updateStatus('${o.id}', 'READY')">Selesai Masak</button>` : ''}
+                        ${o.status === 'READY' ? `<div style="text-align:center; font-size:0.8rem; color:var(--primary); width:100%;">Menunggu User Mengambil...</div>` : ''}
+                    </div>
+                </div>`;
+            });
+            html += `</div>`;
+            document.getElementById('content').innerHTML = html;
+            pollInterval = setInterval(loadTenantOrders, 3000);
+        }
+
+        async function loadTenantDashboard() {
+            document.getElementById('page-title').innerText = "Ringkasan Penjualan";
+            const query = `query { stats(tenant: "${user.username}") { revenue totalOrders pendingOrders completedOrders } }`;
+            const res = await fetch(`${API_URL}/graphql`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query }) });
+            const { data } = await res.json();
+            const stats = data.stats;
+            document.getElementById('content').innerHTML = `
+                <div class="grid" style="margin-bottom: 30px;">
+                    <div class="card" style="border-left: 5px solid var(--success);"><div style="color:#888;">Pendapatan</div><h2>Rp ${stats.revenue.toLocaleString()}</h2></div>
+                    <div class="card" style="border-left: 5px solid var(--primary);"><div style="color:#888;">Total Pesanan</div><h2>${stats.totalOrders}</h2></div>
+                    <div class="card" style="border-left: 5px solid var(--warning);"><div style="color:#888;">Pesanan Aktif</div><h2>${stats.pendingOrders}</h2></div>
+                </div>
+                <div class="card"><h3>Status Pesanan</h3><canvas id="myChart" style="max-height: 300px;"></canvas></div>`;
+            if (myChartInstance) myChartInstance.destroy();
+            const ctx = document.getElementById('myChart');
+            myChartInstance = new Chart(ctx, { type: 'doughnut', data: { labels: ['Selesai', 'Dalam Proses'], datasets: [{ data: [stats.completedOrders, stats.pendingOrders], backgroundColor: ['#00B894', '#FDCB6E'] }] } });
+        }
+
+        // --- MANAGE MENU (EDIT & DELETE) ---
+        async function loadManageMenu() {
+            document.getElementById('page-title').innerText = "Kelola Menu Tenant";
+            document.getElementById('header-actions').innerHTML = `<button class="btn btn-primary" onclick="openMenuModal()">+ Tambah Menu</button>`;
+            const res = await fetch(`${API_URL}/menu?tenant=${user.username}`);
+            const items = await res.json();
+            let html = `<div class="grid">`;
+            items.forEach(item => {
+                // Gunakan replace untuk handle petik satu dalam JSON stringify
+                const itemStr = JSON.stringify(item).replace(/'/g, "&#39;");
+                html += `
+                <div class="card">
+                    <img src="${item.image}" class="food-img">
+                    <div style="padding:15px;">
+                        <h4>${item.name}</h4>
+                        <div style="font-size:0.9rem; color:#666;">Stok: ${item.stock}</div>
+                        <div style="color:var(--primary); font-weight:bold;">Rp ${item.price.toLocaleString()}</div>
+                        <div style="margin-top:10px; display:flex; gap:10px;">
+                            <button class="btn btn-outline" style="flex:1; padding:5px;" onclick='openMenuModal(${itemStr})'>Edit</button>
+                            <button class="btn btn-danger" style="padding:5px 10px;" onclick="deleteMenu('${item.id}')"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </div>
+                </div>`;
+            });
+            html += `</div>`;
+            document.getElementById('content').innerHTML = html;
+        }
+
+        function openMenuModal(item = null) {
+            document.getElementById('menu-modal').classList.remove('hidden');
+            document.getElementById('menu-modal-title').innerText = item ? "Edit Menu" : "Tambah Menu";
+            document.getElementById('m-id').value = item ? item.id : '';
+            document.getElementById('m-name').value = item ? item.name : '';
+            document.getElementById('m-price').value = item ? item.price : '';
+            document.getElementById('m-stock').value = item ? item.stock : '';
+        }
+
+        async function deleteMenu(id) {
+            if(!confirm("Yakin hapus menu ini?")) return;
+            await fetch(`${API_URL}/menu/${id}`, { method: 'DELETE' });
+            toast("Menu dihapus", 'success');
+            loadManageMenu();
+        }
+
+        async function submitMenu(e) {
+            e.preventDefault();
+            const id = document.getElementById('m-id').value;
+            const formData = new FormData();
+            formData.append('name', document.getElementById('m-name').value);
+            formData.append('price', document.getElementById('m-price').value);
+            formData.append('stock', document.getElementById('m-stock').value);
+            formData.append('tenant', user.username); 
+            const file = document.getElementById('m-file').files[0];
+            if (file) formData.append('image', file);
+            
+            const url = id ? `${API_URL}/menu/${id}` : `${API_URL}/menu`;
+            const method = id ? 'PUT' : 'POST';
+
+            await fetch(url, { method: method, body: formData });
+            toast(`Menu berhasil ${id ? 'diupdate' : 'ditambahkan'}!`, 'success'); 
+            closeModal('menu-modal'); loadManageMenu(); 
+        }
+
+        async function updateStatus(id, status) {
+            const query = `mutation { updateStatus(id: "${id}", status: "${status}") { id } }`;
+            await fetch(`${API_URL}/graphql`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query }) });
+            toast(`Status diperbarui`, 'success');
+        }
+
+async function loadNotifications() {
+            document.getElementById('page-title').innerText = "Notifikasi";
+            
+            // Pastikan interval mati (Double check)
+            if (pollInterval) { clearInterval(pollInterval); pollInterval = null; }
+
+            const query = `query { notifications(username: "${user.username}") { message type createdAt } }`;
+            try {
+                const res = await fetch(`${API_URL}/graphql`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query }) });
+                const { data } = await res.json();
+                
+                let html = `<div class="card" style="padding:0;">`;
+                if(!data.notifications || !data.notifications.length) {
+                    html += `<div style="padding:20px; text-align:center; color:#666;">Belum ada notifikasi.</div>`;
+                } else {
+                    data.notifications.forEach(n => {
+                        const iconClass = n.type === 'success' ? 'icon-success' : 'icon-info';
+                        const iconSymbol = n.type === 'success' ? 'fa-check' : 'fa-info';
+                        html += `
+                        <div class="notif-item">
+                            <div class="notif-icon ${iconClass}"><i class="fas ${iconSymbol}"></i></div>
+                            <div>
+                                <div style="font-weight:600; color:#333;">${n.message}</div>
+                                <div style="font-size:0.8rem; color:#888;">${n.createdAt}</div>
+                            </div>
+                        </div>`;
+                    });
+                }
+                html += `</div>`;
+                document.getElementById('content').innerHTML = html;
+            } catch(e) { document.getElementById('content').innerHTML = "Gagal memuat notifikasi."; }
+        }
+
+        // --- AUTH ---
+        function openAuthModal(mode) { document.getElementById('auth-modal').classList.remove('hidden'); if(mode==='login') setAuthToLogin(); else setAuthToRegister(); }
+        function toggleAuthMode() { isLoginMode ? setAuthToRegister() : setAuthToLogin(); }
+        function setAuthToLogin() { isLoginMode=true; document.getElementById('auth-title').innerText="Masuk"; document.getElementById('auth-submit-btn').innerText="Masuk"; document.getElementById('role-container').classList.add('hidden'); }
+        function setAuthToRegister() { isLoginMode=false; document.getElementById('auth-title').innerText="Daftar Baru"; document.getElementById('auth-submit-btn').innerText="Daftar"; document.getElementById('role-container').classList.remove('hidden'); }
+        async function submitAuth() {
+            const u=document.getElementById('auth-user').value, p=document.getElementById('auth-pass').value, r=document.getElementById('auth-role').value;
+            const ep = isLoginMode ? '/auth/login' : '/auth/register';
+            const body = isLoginMode ? {username:u, password:p} : {username:u, password:p, role:r};
+            try {
+                const res = await fetch(`${API_URL}${ep}`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+                const d = await res.json();
+                if(res.ok) {
+                    if(isLoginMode) { user={username:d.username, role:d.role, token:d.token}; localStorage.setItem('kantinku_user', JSON.stringify(user)); closeModal('auth-modal'); toast(`Selamat datang ${u}`); location.reload(); }
+                    else { toast("Registrasi Berhasil", 'success'); setAuthToLogin(); }
+                } else toast(d.message, 'error');
+            } catch(e) { toast("Error Server", 'error'); }
+        }
+        function logout() { localStorage.removeItem('kantinku_user'); location.reload(); }
+    </script>
+</body>
+</html>

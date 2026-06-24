@@ -1,0 +1,8 @@
+{
+  "name": "kantinku-order",
+  "main": "index.js",
+  "dependencies": {
+    "@apollo/server": "^4.7.1",
+    "graphql": "^16.6.0"
+  }
+}
